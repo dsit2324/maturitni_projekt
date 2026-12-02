@@ -208,11 +208,9 @@ class Ticket(models.Model):
             if specialists.exists():
                 eligible = specialists
             else:
-                generalists = eligible.filter(specialties__isnull=True)
-                if generalists.exists():
-                    eligible = generalists
-                else:
-                    eligible = eligible.none()
+                eligible = eligible.filter(specialties__isnull=True)
+        else:
+            eligible = eligible.filter(specialties__isnull=True)
 
         if not eligible.exists():
             eligible = User.objects.filter(

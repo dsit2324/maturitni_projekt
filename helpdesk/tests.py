@@ -67,6 +67,46 @@ class HelpdeskModelTests(TestCase):
 
         self.assertIsNone(ticket.assignee)
 
+    def test_category_without_specialist_is_assigned_to_generalist(self):
+        network, _ = Category.objects.get_or_create(name='Sítě')
+        software, _ = Category.objects.get_or_create(name='Software')
+        software_tech = User.objects.create_user(
+            username='software_specialista', password='heslo123', role=User.ROLE_TECHNICIAN
+        )
+        generalist = User.objects.create_user(
+            username='network_generalista', password='heslo123', role=User.ROLE_TECHNICIAN
+        )
+        software_tech.specialties.add(software)
+        author = User.objects.create_user(username='autor', password='heslo123')
+
+        ticket = Ticket.objects.create(
+            title='Síťový požadavek s generalistou',
+            description='Popis',
+            author=author,
+            category=network,
+        )
+
+        self.assertEqual(ticket.assignee, generalist)
+
+    def test_ticket_without_category_is_assigned_to_generalist_not_specialist(self):
+        category, _ = Category.objects.get_or_create(name='Software')
+        specialist = User.objects.create_user(
+            username='specialista', password='heslo123', role=User.ROLE_TECHNICIAN
+        )
+        generalist = User.objects.create_user(
+            username='generalista', password='heslo123', role=User.ROLE_TECHNICIAN
+        )
+        specialist.specialties.add(category)
+        author = User.objects.create_user(username='autor', password='heslo123')
+
+        ticket = Ticket.objects.create(
+            title='Požadavek bez kategorie',
+            description='Popis',
+            author=author,
+        )
+
+        self.assertEqual(ticket.assignee, generalist)
+
     def test_ticket_is_assigned_to_less_loaded_matching_specialist(self):
         hardware, _ = Category.objects.get_or_create(name='Hardware')
         busy_tech = User.objects.create_user(

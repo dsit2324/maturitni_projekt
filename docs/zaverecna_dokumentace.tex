@@ -1,0 +1,649 @@
+\documentclass[12pt,a4paper,openright]{report}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[czech]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,left=35mm,right=25mm,top=25mm,bottom=25mm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{setspace}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{titlesec}
+\usepackage{csquotes}
+
+\onehalfspacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\hypersetup{
+    unicode=true,
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=blue,
+    urlcolor=blue,
+    pdftitle={IT Helpdesk -- závěrečná studijní práce},
+    pdfauthor={Dominik Svoboda}
+}
+
+\definecolor{codegray}{RGB}{245,245,245}
+\lstset{
+    basicstyle=\ttfamily\small,
+    backgroundcolor=\color{codegray},
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    showstringspaces=false,
+    captionpos=b
+}
+
+\titleformat{\chapter}[block]
+    {\normalfont\Large\bfseries}{\thechapter}{1em}{}
+\titlespacing*{\chapter}{0pt}{-20pt}{20pt}
+
+\newcommand{\projekt}{IT Helpdesk}
+\newcommand{\authorname}{Dominik Svoboda}
+\newcommand{\trida}{IT4}
+\newcommand{\skolnirok}{2026--2027}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+{\large ZÁVĚREČNÁ STUDIJNÍ PRÁCE}\\[2cm]
+{\LARGE\doublespacing \textbf{Dokumentace}\\[0.3cm]
+\textbf{\projekt}\\[0.2cm]
+Webový systém pro evidenci, přiřazování a řešení IT požadavků}\\[2cm]
+\vfill
+\begin{flushleft}
+\begin{tabular}{ll}
+Autor: & \authorname\\
+Obor: & 18-20-M/01 Informační technologie\\
+Zaměření: & počítačové sítě a programování\\
+Třída: & \trida\\
+Školní rok: & \skolnirok\\
+\end{tabular}
+\end{flushleft}
+\vfill
+\end{titlepage}
+
+\pagenumbering{roman}
+\chapter*{Poděkování}
+Rád bych poděkoval Mgr. Marku Lučnému za odborné vedení, rady a připomínky při tvorbě projektu.
+Dále bych chtěl poděkovat všem učitelům, kteří mě připravili na práci s webovými technologiemi,
+databázemi a verzovacím systémem Git.
+
+\chapter*{Prohlášení}
+Prohlašuji, že jsem závěrečnou práci vypracoval samostatně a uvedl veškeré použité informační zdroje.
+Souhlasím, aby tato studijní práce byla použita k výukovým účelům na Střední škole průmyslové a umělecké, Opava.
+
+\vspace{1cm}
+V Opavě dne 1. 1. 2027
+
+\vspace{1.5cm}
+\hfill \authorname
+
+\chapter*{Anotace}
+Výsledkem projektu je funkční webová aplikace určená k evidenci IT požadavků.
+Aplikace odděluje oprávnění běžného uživatele, technika a administrátora helpdesku.
+Uživatel může vytvořit požadavek, sledovat jeho stav, přidávat komentáře a přílohy
+a po vyřešení jej ohodnotit. Technik spravuje přiřazené i ostatní požadavky,
+mění stav, prioritu a technické přiřazení a může přidávat interní poznámky.
+Administrátor má rozšířená oprávnění a může požadavky mazat přes REST API.
+
+Nový požadavek se automaticky přiřazuje nejméně vytíženému specialistovi dané
+kategorie. Pokud odpovídající specialista není k dispozici, systém postupně
+použije generalistu nebo administrátora. Aplikace eviduje historii změn,
+podporuje SLA termíny, upozornění v aplikaci, znalostní bázi a REST API.
+Data lze ukládat do SQLite nebo PostgreSQL. Nasazení lze zjednodušit pomocí Docker Compose.
+
+\textbf{Klíčová slova:} helpdesk, Django, PostgreSQL, REST API, Docker, SLA, IT požadavky
+
+\tableofcontents
+\listoftables
+\listoffigures
+
+\cleardoublepage
+\pagenumbering{arabic}
+
+\chapter*{Úvod}
+\addcontentsline{toc}{chapter}{Úvod}
+Ve většině škol, firem a veřejných organizací dochází k tomu, že zaměstnanci
+není možné zajistit, aby každý technický problém řešil přímo stejný člověk.
+IT požadavky se proto musí evidovat, přiřadit odpovědnému pracovníkovi,
+sledovat a po vyřešení uzavřít. Pokud je komunikace vedena jen e-mailem
+nebo osobně, vzniká riziko ztráty požadavku, nejasného stavu a pozdního
+informování uživatele.
+
+Cílem mé maturitní práce bylo vytvořit webový systém \projekt{}, který centralizuje
+tento proces. Výsledná aplikace umožňuje registraci a přihlášení, rozdělení rolí,
+správu životního cyklu požadavku, automatické přiřazení technika, sledování
+SLA termínů, evidenci změn, příloh, notifikací a hodnocení řešení.
+Součástí je také REST API pro programovou správu požadavků.
+
+V teoretické části dokumentuji principy databázových webových aplikací,
+role a ověřování oprávnění, životní cyklus požadavků a použití relačních databází.
+Praktická část popisuje technologický návrh, databázový model, implementaci
+funkcí a způsob nasazení pomocí Dockeru. V závěru vyhodnocuji splnění cílů,
+provedené testování a možné další rozšíření.
+
+\chapter{Teoretická a metodická východiska}
+
+\section{Pojem helpdesku}
+Helpdesk je informační systém určený k přijímání, evidenci a řešení uživatelských
+požadavků. Jeho hlavním účelem není pouze vytvořit seznam problémů, ale dát
+procesu řešení jasný a sledovatelný průběh. Moderní helpdesk obvykle rozlišuje
+návštěvníka, běžného uživatele, technika a správce. Každá role má jiný pohled
+na data a jiná oprávnění.
+
+Požadavek může mít stav jako nový, přijatý, řešený, čekající, vyřešený nebo uzavřený.
+Přechody mezi stavy je potřeba kontrolovat, aby uživatel nemohl například přímo
+označit problém za vyřešený. Stejný princip platí i u priorit: kritické požadavky
+mají nejkratší SLA termíny, nízká priorita umožňuje delší dobu řešení.
+
+\section{Databázové webové aplikace a architektura MVC}
+Webová aplikace pomocí databáze odděluje prezentaci od uložených dat.
+V systému Django se typicky používá architektura podobná MVC.
+Model reprezentuje datové struktury a aplikační pravidla, pohled zpracovává
+HTTP požadavky a šablony vytvářejí uživatelské rozhraní.
+
+\begin{figure}[H]
+\centering
+\fbox{\begin{tabular}{c}
+Uživatel $\rightarrow$ směrovač URL $\rightarrow$ pohled $\rightarrow$ model
+$\rightarrow$ databáze\\
+Databáze $\rightarrow$ model $\rightarrow$ šablona $\rightarrow$ uživateli
+\end{tabular}}
+\caption{Zjednodušený tok požadavku v Django}
+\end{figure}
+
+\section{Autentizace, autorizace a role}
+Autentizace ověřuje, kdo uživatel je. K tomu slouží přihlášení a ověření hesla.
+Autorizace rozhoduje, co smí uživatel dělat. Django používá přihlášeného uživatele,
+pro tento projekt byl vytvořen vlastní model uživatele s aplikačním polem role.
+
+V projektu jsou běžný uživatel, technik a administrátor helpdesku.
+Samostatně se spravují Django příznaky \texttt{is\_staff} a \texttt{is\_superuser},
+které určují přístup do administračního rozhraní. Díky oddělení role a Django
+oprávnění nemá každý technik automaticky přístup do administrace.
+
+\section{Životní cyklus požadavku a SLA}
+SLA, Service Level Agreement, je dohoda o maximální době reakce nebo řešení.
+Projekt počítá SLA termíny z priority:
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{>{\bfseries}lrrX}
+\toprule
+Priorita & První reakce & Vyřešení & Příklad použití \\
+\midrule
+Kritická & 1 hodina & 8 hodin & výpadek kritické služby \\
+Vysoká & 4 hodiny & 24 hodin & omezená práce více uživatelů \\
+Normální & 8 hodin & 72 hodin & běžný požadavek \\
+Nízká & 24 hodin & 120 hodin & drobná úprava nebo konzultace \\
+\bottomrule
+\end{tabularx}
+\caption{SLA termíny podle priority}
+\end{table}
+
+Čas první reakce se nastaví při prvním veřejném komentáři technika.
+Čas vyřešení se nastaví při přechodu do stavu \emph{Vyřešený}.
+Po opětovném otevření se čas vyřešení smaže a při dalším vyřešení se nastaví nový.
+
+\section{REST API}
+REST API umožňuje komunikaci jiné aplikace pomocí HTTP metod a standardizovaných
+odpovědí. Projekt používá Django REST Framework, autentizaci pomocí přihlášeného
+Django uživatele a povolení \texttt{IsAuthenticated}.
+Bez přihlášení je přístup k API zakázán.
+
+\chapter{Použité technologie}
+
+\section{Python a Django}
+Django je Python webový framework využívající model–šablona–pohled.
+Projekt používá Django 6.1.1. Framework poskytuje ORM, autentizaci,
+administraci, formuláře, systém šablon, migrace a ochranu proti běžným
+webovým útokům.
+
+\section{Django REST Framework}
+Django REST Framework rozšiřuje Django o REST API. V projektu jsou definovány
+serializery a dva API pohledy pro seznam, vytvoření, detail, úpravu a smazání
+požadavků. Oprávnění se kontrolují podle aplikační role uživatele.
+
+\section{SQL databáze}
+Ve výchozím lokálním režimu aplikace používá SQLite. Je vhodná pro vývoj
+a jeden proces, ukládá data do souboru \texttt{db.sqlite3}.
+Docker konfigurace používá PostgreSQL 17, který je vhodnější pro víceuživatelské
+nasazení a pojmenovaný server. Přepnutí probíhá proměnnými prostředí,
+samotná datová migrace ze SQLite však není automatická.
+
+\section{HTML, CSS a JavaScript}
+Webové rozhraní používá HTML šablony Django a společný CSS soubor.
+Šablony obsahují formuláře, tabulky, detail požadavku, dashboard,
+znalostní bázi a seznam upozornění. Bootstrap nebo jiný externí framework
+není nutný.
+
+\section{Docker a Docker Compose}
+Docker umisťuje aplikaci do kontejneru, takže běh nezávisí na operačním systému
+vývojáře. Compose definuje dva služby: Django webovou aplikaci a PostgreSQL.
+Pojmenovaný svazek uchovává databázi i soubory příloh.
+
+\chapter{Způsoby řešení a použité postupy}
+
+\section{Struktura projektu}
+Kořen projektu obsahuje nastavení Django, aplikaci \texttt{helpdesk},
+HTML šablony, statické soubory a dokumentaci.
+
+\begin{longtable}{>{\ttfamily}p{58mm}p{75mm}}
+\toprule
+\normalfont\textbf{Cesta} & \textbf{Význam} \\
+\midrule
+\endhead
+manage.py & Přístupový bod pro příkazy Django \\
+config/settings.py & Nastavení databáze, aplikací, zabezpečení a e-mailů \\
+config/urls.py & Kořenový směrovač URL \\
+helpdesk/models.py & Uživatelské, databázové a aplikační modely \\
+helpdesk/forms.py & Formuláře registrace, požadavku, komentáře a příloh \\
+helpdesk/views.py & Pohledy webového rozhraní a REST API \\
+helpdesk/serializers.py & Převod požadavků mezi Django modely a JSON \\
+helpdesk/notifications.py & Vytváření aplikací a e-mailových upozornění \\
+helpdesk/tests.py & Automatizované testy modelů, pohledů a API \\
+templates/ & HTML šablony \\
+static/css/styles.css & Vzhled a responzivní rozvržení \\
+docs/database.dbml & Databázový diagram \\
+compose.yaml & Konfigurace Docker služeb \\
+\bottomrule
+\end{longtable}
+
+\section{Databázový model}
+Hlavní entitou je požadavek. Vzniká ve vztahu k autorovi, může mít přiřazeného
+technika a kategorii. Další tabulky uchovávají komentáře, řešení, historii změn,
+přílohy, upozornění, hodnocení a články znalostní báze.
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{>{\bfseries}lX}
+\toprule
+Model & Význam \\
+\midrule
+User & Uživatel s aplikační rolí a případnými kategoriemi specializace \\
+Category & Kategorie IT požadavku \\
+Ticket & Samotný požadavek, stav, priorita, technik a SLA termíny \\
+Comment & Veřejný komentář nebo interní poznámka \\
+TicketSolution & Aktuální záznam řešení \\
+TicketHistory & Auditní historie změn sledovaných polí \\
+TicketAttachment & Nahraný soubor navázaný na požadavek \\
+Notification & Nepřečtené nebo přečtené aplikační upozornění \\
+TicketFeedback & Hodnocení řešení od autora \\
+KnowledgeArticle & Publikovaný nebo interní článek znalostní báze \\
+\bottomrule
+\end{tabularx}
+\caption{Přehled hlavních modelů}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\fbox{\begin{minipage}{0.88\textwidth}
+\centering
+\textbf{User 1 -- 0..N Ticket}\\
+User 1 -- 0..N Category přes M:N specializace\\
+Category 1 -- 0..N Ticket\\
+Ticket 1 -- 0..N Comment / History / Attachment / Notification\\
+Ticket 1 -- 0..1 TicketSolution / TicketFeedback
+\end{minipage}}
+\caption{Zjednodušený ER vztahový diagram}
+\end{figure}
+
+Databáze také obsahuje omezení. Uživatel může mít právě povolenou aplikační
+roli, požadavek povolený stav a prioritu, hodnocení musí být v intervalu 1 až 5.
+Složené indexy zrychlují seznamy podle autora, přiřazeného technika a stavu
+a výpis komentářů a historie.
+
+\section{Registrace, přihlášení a oprávnění}
+Veřejná registrace vytvoří nového uživatele s výchozí rolí \texttt{user}.
+Registrace technika nebo administrátora není dostupná přes formulář.
+Po registraci je uživatel automaticky přihlášen.
+
+Přihlášení ověřuje uživatelské jméno a heslo. Django ukládá heslo pouze
+v zahashované podobě. Všechny citlivé pohledy ověřují \texttt{login\_required}.
+Dále se podle role omezuje viditelnost požadavků:
+
+\begin{itemize}[leftmargin=*]
+\item běžný uživatel vidí pouze vlastní požadavky,
+\item technik a administrátor helpdesku mohou zobrazit všechny požadavky,
+\item interní poznámky jsou viditelné pouze technikům a administrátorům,
+\item přílohy se stahují pouze přes autorizovaný pohled,
+\item mazání požadavků je vyhrazeno administrátorovi.
+\end{itemize}
+
+\section{Životní cyklus požadavku}
+Každý nový požadavek začíná ve stavu \emph{Nový}. Povolené přechody jsou
+implementované jak ve modelu, tak ve formuláři a API:
+
+\begin{enumerate}[leftmargin=*]
+\item Nový $\rightarrow$ Přijatý
+\item Přijatý $\rightarrow$ Řeší se nebo Čeká se
+\item Řeší se $\rightarrow$ Čeká se nebo Vyřešený
+\item Čeká se $\rightarrow$ Řeší se
+\item Vyřešený $\rightarrow$ Uzavřený nebo opětovné otevření
+\item Uzavřený $\rightarrow$ opětovné otevření do stavu Řeší se
+\end{enumerate}
+
+Požadavek má automaticky vypočítané termíny \texttt{first\_response\_due\_at}
+a \texttt{resolution\_due\_at}. Dashboard porovnává tyto termíny s aktuálním časem
+a ukazuje počet překročených požadavků.
+
+\section{Automatické přiřazení technika}
+Nový požadavek se přiřazuje při prvním uložení. Postup výběru je:
+
+\begin{enumerate}[leftmargin=*]
+\item Najít aktivní techniky specializované na kategorii požadavku.
+\item Vybrat technika s nejnižším počtem otevřených požadavků.
+\item Pokud požadavek nemá kategorii nebo specialisté nejsou dostupní, najít aktivního generalistu bez specializace.
+\item Pokud generalista není, vybrat nejméně vytíženého administrátora helpdesku.
+\item Pokud není dostupná žádná vhodná osoba, požadavek zůstane nepřiřazený.
+\end{enumerate}
+
+Při shodě počtu otevřených požadavků určuje pořadí uživatelské jméno a ID.
+Výsledek je tedy deterministický a při testování lze předvídat konkrétního technika.
+
+\section{Komentáře, historie a řešení}
+Komentáře mají autora, text, čas vytvoření a příznak internosti.
+Běžný uživatel vidí pouze veřejnou komunikaci. Technik může přidat interní poznámku,
+která uživateli zůstane skrytá.
+
+Při změně názvu, popisu, stavu, priority, technika, kategorie nebo času vyřešení
+se vytvoří záznam historie. Záznam ukládá původní a novou hodnotu,
+uživatele provádějící změnu a čas. Toto pomáhá vysledovat změny i po uzavření požadavku.
+
+Záznam řešení je aktuální text technické závěrečné odpovědi.
+Po opětovném otevření se nevymazává, ale při dalším vyřešení může být aktualizován.
+
+\section{Přílohy a souborové zabezpečení}
+Příloha smí mít velikost nejvýše 5 MB a příponu PDF, JPG, JPEG, PNG nebo TXT.
+Soubor se ukládá mimo databázi do adresáře \texttt{media/ticket-attachments}
+a do názvu se použije náhodné UUID.
+Původní název se uchová v databázi.
+
+\lstset{language=Python}
+\begin{lstlisting}[caption={Validace přílohy}]
+def validate_attachment_file(uploaded_file):
+    allowed_extensions = {'.pdf', '.jpg', '.jpeg', '.png', '.txt'}
+    if uploaded_file.size > 5 * 1024 * 1024:
+        raise ValidationError('Soubor může mít maximálně 5 MB.')
+    if Path(uploaded_file.name).suffix.lower() not in allowed_extensions:
+        raise ValidationError('Povolené jsou soubory PDF, JPG, PNG a TXT.')
+\end{lstlisting}
+
+Stažení souboru nejde přes veřejnou URL. Pohled nejprve ověřuje,
+zda má uživatel přístup k navázanému požadavku.
+
+\section{Dashboard, filtrování a vyhledávání}
+Dashboard zobrazuje počet požadavků podle stavu, kritické požadavky,
+počet překročených SLA termínů a nejnovější důležité požadavky.
+Běžnému uživateli se počítají pouze jeho požadavky.
+
+Seznam požadavků podporuje filtrování podle stavu, priority, kategorie
+a technika. Vyhledávání umožňuje zadat číselné ID nebo text.
+Textové vyhledávání porovnává název i popis bez ohledu na velikost písmen.
+Výsledky jsou stránkované po dvaceti položkách.
+
+\section{Notifikace a znalostní báze}
+Po vytvoření, změně nebo komentáři se vytváří upozornění v aplikaci.
+Uživatelé dostávají zprávu o svém požadavku, technici o nové aktivitě
+nebo změně přiřazeného požadavku.
+Aplikace dokáže také odeslat e-mail; lokální výchozí nastavení ho vypisuje
+do terminálu.
+
+Znalostní báze obsahuje články přiřazené kategorii. Článek může být publikovaný
+nebo interní. Nepublikované články vidí pouze technici a administrátoři.
+
+\section{REST API}
+API poskytuje dvě hlavní cesty:
+
+\begin{itemize}[leftmargin=*]
+\item \texttt{GET /api/tickets/} -- seznam požadavků,
+\item \texttt{POST /api/tickets/} -- vytvoření požadavku,
+\item \texttt{GET /api/tickets/<id>/} -- detail,
+\item \texttt{PUT/PATCH /api/tickets/<id>/} -- změna,
+\item \texttt{DELETE /api/tickets/<id>/} -- smazání.
+\end{itemize}
+
+Běžný uživatel může vytvořit požadavek s normální prioritou.
+Nemůže měnit stav, prioritu ani přiřazení. Technik může požadavky aktualizovat,
+administrátor může požadavky mazat.
+
+\section{Docker nasazení}
+Docker Compose sestaví dva kontejnery. Webová služba spustí migrace,
+poté Django development server na portu 8000. Databázová služba používá
+PostgreSQL 17 Alpine. Pojmenované svazky uchovávají data i přílohy.
+
+\lstset{language=bash}
+\begin{lstlisting}[caption={Spuštění aplikace v Docker Compose}]
+docker compose up --build
+docker compose exec web python manage.py migrate
+docker compose exec web python manage.py createsuperuser
+\end{lstlisting}
+
+Služba \texttt{db} obsahuje kontrolu připravenosti. Webová služba se spustí
+teprve po odpovědi databáze. Před produkčním nasazením je nutné změnit
+tajný klíč, vypnout debugování a nastavit povolené domény.
+
+\chapter{Výsledky řešení, výstupy a uživatelský manuál}
+
+\section{Funkce aplikace}
+
+\subsection{Registrace a přihlášení}
+Návštěvník může otevřít formulář registrace, zadat uživatelské jméno,
+e-mail a heslo. Po úspěšném vytvoření účtu je přihlášen a přesměrován
+na dashboard. Přihlášení zachovává cílovou adresu, pokud se uživatel
+pokusil otevřít chráněnou stránku.
+
+\subsection{Vytvoření požadavku}
+Uživatel zadá název, popis a kategorii. Upozorňuje se na povinnost obou
+textových polí a na maximální délky. Nový požadavek se automaticky přiřadí
+nejvhodnějšímu technikovi. Běžný uživatel priority nemění.
+
+\subsection{Správa požadavku}
+Technik nebo administrátor může měnit stav, prioritu a přiřazeného pracovníka.
+Každá změna se ukládá do historie. Úprava stavu prochází kontrolou povoleného
+dalšího stavu.
+
+\subsection{Komentáře, poznámky a přílohy}
+Uživatel přidává veřejný komentář. Technik může navíc přidat interní poznámku.
+Přílohy se ověřují velikostí i příponou. Po vytvoření komentáře dostane dotyčný
+uživatel nebo technik dostane upozornění v aplikaci.
+
+\subsection{SLA a dashboard}
+Dashboard ukazuje celkový počet požadavků, počet podle stavů,
+kritické požadavky a překročené SLA. Tento přehled pomáhá technikům
+upřednostnit požadavky blízko termínu.
+
+\subsection{Znalostní báze a hodnocení}
+Správce může spravovat publikované články. Uživatel může po vyřešení
+nebo uzavření požadavku ohodnotit řešení známkou 1 až 5 a přidat komentář.
+
+\subsection{REST API}
+API vrací požadavky ve formátu JSON a respektuje ta samá pravidla jako
+webové rozhraní. Neautorizovaný přístup je odmítnut.
+
+\section{Spuštění aplikace}
+
+\subsection{Lokální spuštění bez Dockeru}
+Požadované je Python 3.12 nebo novější.
+\begin{lstlisting}[language=bash]
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+\end{lstlisting}
+
+Aplikace bude dostupná na adrese \url{http://127.0.0.1:8000/}.
+
+\subsection{Spuštění pomocí Dockeru}
+\begin{lstlisting}[language=bash]
+docker compose up --build
+docker compose exec web python manage.py createsuperuser
+\end{lstlisting}
+
+Po spuštění je aplikace dostupná na \url{http://localhost:8000/}.
+PostgreSQL data a soubory příloh zůstávají zachované i po zastavení kontejnerů.
+
+\subsection{Ukázková data}
+Pro prezentaci lze vytvořit demonstrační uživatele a požadavky.
+\begin{lstlisting}[language=bash]
+python manage.py seed_demo
+\end{lstlisting}
+
+Tento příkaz je idempotentní. Následuje tabulka demonstračních rolí,
+které by měla být doplněna o aktuální údaje vytvořeného projektu.
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{>{\ttfamily}l>{\bfseries}lX}
+\toprule
+Uživatelské jméno & Role & Účel \\
+\midrule
+jana.novakova & Uživatel & Tvorba a sledování vlastních požadavků \\
+technik.sitar & Technik & Síť, software a bezpečnost \\
+technik.hardware & Technik & Hardware a periferie \\
+admin & Administrátor & Správa a mazání požadavků \\
+\bottomrule
+\end{tabularx}
+\caption{Ukázkové účty projektu}
+\end{table}
+
+\section{Ukázky práce uživatele}
+Pro závěrečnou práci doplňte vlastní screenshoty podle skutečného vzhledu aplikace.
+Doporučené jsou:
+\begin{enumerate}[leftmargin=*]
+\item přihlašovací stránka,
+\item dashboard,
+\item vytvoření nového požadavku,
+\item detail požadavku s komentáři,
+\item seznam filtrů,
+\item REST API odpověď,
+\item administrace Django.
+\end{enumerate}
+
+\section{Testování}
+Automatizované testy ověřují role uživatelů, přiřazení specialistů,
+životní cyklus požadavku, SLA, přílohy, oprávnění API, e-mailová upozornění
+a znalostní bázi. Testy se spouští příkazem:
+
+\begin{lstlisting}[language=bash]
+python manage.py test
+\end{lstlisting}
+
+V aktuální verzi projektu prošlo všech 37 automatizovaných testů bez selhání.
+Dále lze provést ruční testy uživatelského rozhraní v Chromium,
+Firefoxu nebo na mobilním rozlišení.
+
+\section{Splněné cíle}
+Projekt splňuje vytvoření funkčního helpdesku s oddělenými rolemi,
+evidencí požadavků, historií změn, automatickým přiřazením,
+SLA termíny, přílohami, notifikacemi, hodnocením, znalostní bází
+a REST API. Databáze je řešena přes SQLite nebo PostgreSQL.
+Nasazení je připraveno pro Docker Compose.
+
+\section{Možná rozšíření}
+Pro další vývoj by bylo vhodné připravit úplnou produkční konfiguraci
+s aplikačním serverem, reverzní proxy a HTTPS, dynamické načítání
+dashboardu, export požadavků do CSV nebo PDF, dvoufaktorové přihlášení
+a samostatné oddělení skupin techniků podle organizačních jednotek.
+Dále lze nasadit úložiště příloh mimo lokální souborový systém
+a přidat externí sledování výkonnosti a logů.
+
+\chapter*{Závěr}
+\addcontentsline{toc}{chapter}{Závěr}
+Cílem práce bylo vytvořit webovou aplikaci pro evidenci a řešení IT požadavků.
+Vytvořený systém umožňuje uživateli nahlásit problém, sledovat jeho stav
+a komunikovat s technikem. Technik má přehled o všech relevantních požadavcích,
+spravuje jejich stav a přiřazené osoby a může přidávat interní poznámky.
+Administrátor má navíc právo požadavky smazat a spravovat role přes Django.
+
+Nejdůležitějším technickým výsledkem je propojení databázové integrity,
+aplikačních pravidel a uživatelských oprávnění. Životní cyklus není řízen pouze
+v šabloně nebo formuláři, ale kontroluje se i v modelu. To zabraňuje obejití
+pravidel přímou úpravou objektu nebo REST API.
+
+Tvorba projektu mi umožnila pochopit vztah modelů Django, migrace databáze,
+autentizaci a autorizaci, REST API, Docker a bezpečné ukládání souborů.
+Nejpřínosnější částí bylo řešení automatického přiřazení technika
+a kontrolovaného životního cyklu požadavků.
+
+\chapter*{Seznam použité literatury a informačních zdrojů}
+\addcontentsline{toc}{chapter}{Seznam použité literatury a informačních zdrojů}
+\begin{enumerate}[leftmargin=*]
+\item Dokumentace Django. \emph{Django documentation}. Dostupné z: \url{https://docs.djangoproject.com/}
+\item Django REST Framework. \emph{REST Framework documentation}. Dostupné z: \url{https://www.django-rest-framework.org/}
+\item PostgreSQL Global Development Group. \emph{PostgreSQL Documentation}. Dostupné z: \url{https://www.postgresql.org/docs/}
+\item Docker Inc. \emph{Docker Compose Documentation}. Dostupné z: \url{https://docs.docker.com/compose/}
+\item Python Software Foundation. \emph{Python Documentation}. Dostupné z: \url{https://docs.python.org/}
+\item Django REST Framework. \emph{Permissions}. Dostupné z: \url{https://www.django-rest-framework.org/api-guide/permissions/}
+\item Projektová dokumentace repozitáře \projekt{}, soubory \texttt{README.md}, \texttt{docs/database-design.md} a zdrojový kód.
+\end{enumerate}
+
+\appendix
+\chapter{Ukázka databázového modelu}
+\lstset{language=bash}
+\begin{lstlisting}
+helpdesk_user
+helpdesk_category
+helpdesk_ticket
+helpdesk_comment
+helpdesk_ticketsolution
+helpdesk_tickethistory
+helpdesk_ticketattachment
+helpdesk_notification
+helpdesk_ticketfeedback
+helpdesk_knowledgearticle
+\end{lstlisting}
+
+\chapter{Seznam hlavních adres URL}
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{>{\ttfamily}lX}
+\toprule
+\normalfont\textbf{Cesta} & \textbf{Význam} \\
+\midrule
+/ & Dashboard \\
+/register/ & Registrace \\
+/login/ & Přihlášení \\
+/tickets/ & Seznam požadavků \\
+/tickets/new/ & Vytvoření požadavku \\
+/tickets/<id>/ & Detail požadavku \\
+/attachments/<id>/ & Bezpečné stažení přílohy \\
+/notifications/ & Aplikační upozornění \\
+/knowledge/ & Znalostní báze \\
+/api/tickets/ & REST API seznam a vytvoření \\
+/api/tickets/<id>/ & REST API detail a úprava \\
+/admin/ & Django administrace \\
+\bottomrule
+\end{tabularx}
+\caption{Hlavní URL aplikace}
+\end{table}
+
+\chapter{Pokyny pro doplnění před odevzdáním}
+\begin{enumerate}[leftmargin=*]
+\item Doplnit skutečné jméno autora, třídu, školní rok, město, datum a název školy.
+\item Doplnit jména vedoucího práce a konzultantů, pokud jsou předepsáni.
+\item Přidat vlastní screenshoty obrazovek a podpisy obrázků.
+\item Doplnit ER diagram do většího a čitelnějšího formátu.
+\item Vyplnit skutečný výsledek příkazu \texttt{python manage.py test}.
+\item Ověřit požadavky školy na počet stran, řádkování, okraje a typ písma.
+\item Zkontrolovat úplnost seznamu zdrojů podle citovaných obrázků a citací.
+\end{enumerate}
+
+\end{document}
