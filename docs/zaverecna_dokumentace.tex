@@ -450,20 +450,33 @@
 	nebo interní. Nepublikované články vidí pouze technici a administrátoři.
 	
 	\section{REST API}
-	API poskytuje dvě hlavní cesty:
+	API je vytvořeno pomocí Django REST Framework a vrací data ve formátu JSON.
+	Všechny endpointy vyžadují přihlášeného uživatele. Uživatel vidí pouze své
+	požadavky, technik a administrátor mají přístup ke všem požadavkům.
+	API poskytuje následující operace:
 	
 	\begin{itemize}[leftmargin=*]
 		\item \texttt{GET /api/tickets/} -- seznam požadavků,
 		\item \texttt{POST /api/tickets/} -- vytvoření požadavku,
 		\item \texttt{GET /api/tickets/\textless id\textgreater/} -- detail,
-		\item \texttt{PUT/PATCH /api/tickets/\textless id\textgreater/} -- změna,
-		\item \texttt{DELETE /api/tickets/\textless id\textgreater/} -- smazání.
+		\item \texttt{PUT/PATCH /api/tickets/\textless id\textgreater/} -- změna technikem nebo administrátorem,
+		\item \texttt{DELETE /api/tickets/\textless id\textgreater/} -- smazání administrátorem.
 	\end{itemize}
 	
-	Běžný uživatel může vytvořit požadavek s normální prioritou.
-	Nemůže měnit stav, prioritu ani přiřazení. Technik může požadavky aktualizovat,
-	administrátor může požadavky mazat.
-	
+	Při vytvoření se zadává název a popis, volitelně kategorie a řešitel.
+	Běžnému uživateli systém nastaví stav na \texttt{new}, prioritu na
+	\texttt{normal} a požadavek ponechá nepřiřazený; nemůže měnit stav,
+	prioritu ani přiřazení. Odpověď obsahuje identifikátor požadavku, autora,
+	řešitele, kategorii, stav, prioritu a časová razítka včetně SLA termínů.
+	Identifikátor, autor a časová pole jsou pouze pro čtení. \texttt{PUT}
+	aktualizuje celý požadavek, \texttt{PATCH} pouze zadaná pole.
+	Neplatná data vracejí stav \texttt{400}, nepovolená akce \texttt{403}
+	a úspěšné smazání \texttt{204}.
+
+	Pro jednotlivý endpoint lze po přihlášení použít browsable rozhraní DRF.
+	Automaticky generované OpenAPI schéma ani rozhraní Swagger UI či Redoc
+	v projektu nakonfigurováno není.
+
 	\section{Nasazení}
 	Docker Compose sestaví dva kontejnery. Webová služba spustí migrace,
 	poté Django development server na portu 8000. Databázová služba používá

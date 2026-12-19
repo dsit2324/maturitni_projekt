@@ -132,12 +132,45 @@ Příkaz je idempotentní, při opakovaném spuštění data neduplikuje. Nové 
 
 ## REST API
 
-| Metoda | Cesta | Popis |
-| --- | --- | --- |
-| `GET`, `POST` | `/api/tickets/` | Seznam a vytvoření požadavků |
-| `GET`, `PUT`, `PATCH`, `DELETE` | `/api/tickets/<id>/` | Zobrazení a úprava požadavku |
+API je vytvořené pomocí Django REST Framework a vrací data ve formátu JSON.
+Všechny endpointy vyžadují přihlášeného uživatele. Použít lze autentizaci
+nastavenou v DRF (včetně přihlášení přes webovou session).
 
-Administrace Django je dostupná na `/admin/`. Články znalostní báze a záznamy řešení se spravují právě tam.
+| Metoda | Cesta | Popis | Oprávnění |
+| --- | --- | --- | --- |
+| `GET` | `/api/tickets/` | Seznam požadavků | Uživatel vidí pouze své požadavky; technik a administrátor všechny |
+| `POST` | `/api/tickets/` | Vytvoření požadavku | Přihlášený uživatel |
+| `GET` | `/api/tickets/<id>/` | Detail požadavku | Uživatel vidí pouze svůj požadavek; technik a administrátor všechny |
+| `PUT`, `PATCH` | `/api/tickets/<id>/` | Úprava požadavku | Technik nebo administrátor |
+| `DELETE` | `/api/tickets/<id>/` | Smazání požadavku | Administrátor |
+
+Při vytvoření lze poslat například `title`, `description`, `category_id`,
+`assignee_id`, `status` a `priority`. Identifikátory kategorie a řešitele se
+předávají jako čísla. Běžnému uživateli aplikace vždy nastaví stav na `new`,
+prioritu na `normal` a nepřiřadí technika, i kdyby tyto hodnoty poslal v těle
+požadavku. Technik a administrátor mohou při vytvoření nastavit další zapisovatelná
+pole.
+
+Odpověď obsahuje kromě základních údajů také `id`, `author`, `assignee`,
+`category`, časová razítka a SLA termíny. `category_id` a `assignee_id` jsou
+pouze vstupní pole a v odpovědi se nevracejí.
+Pole `id`, `author`, čas vytvoření a změny, čas vyřešení a SLA termíny jsou
+jen pro čtení. Pro aktualizaci lze poslat stejná zapisovatelná pole; `PUT`
+nahrazuje data požadavku, zatímco `PATCH` umožňuje změnit jen vybraná pole.
+Povolené hodnoty stavů jsou `new`, `accepted`, `in_progress`, `pending`,
+`resolved` a `closed`; priority jsou `low`, `normal`, `high` a `critical`.
+
+Úspěšné vytvoření vrací `201`, úspěšné smazání `204` a neplatná data `400`.
+Neoprávněné úpravy nebo mazání vrací `403`; nepřihlášený požadavek je odmítnut.
+Požadavek, který uživatel nemůže zobrazit, se chová jako nenalezený.
+
+Pro rychlé vyzkoušení lze otevřít konkrétní API URL v prohlížeči po přihlášení;
+DRF nabízí browsable rozhraní pro jednotlivý endpoint. Automaticky generované
+OpenAPI schéma a rozhraní Swagger UI/Redoc (například pomocí `drf-spectacular`)
+v aktuální verzi projektu nakonfigurované nejsou.
+
+Administrace Django je dostupná na `/admin/`. Články znalostní báze a záznamy
+řešení se spravují právě tam.
 
 Přílohy jsou omezené na 5 MB a typy PDF, JPG, PNG a TXT. V Docker Compose se soubory uchovávají v pojmenovaném svazku `helpdesk_media`.
 
