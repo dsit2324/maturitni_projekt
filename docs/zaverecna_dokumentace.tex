@@ -37,6 +37,12 @@
 }
 
 \definecolor{codegray}{RGB}{245,245,245}
+\definecolor{methodget}{RGB}{36,112,82}
+\definecolor{methodpost}{RGB}{42,91,150}
+\definecolor{methodput}{RGB}{150,99,23}
+\definecolor{methodpatch}{RGB}{132,82,151}
+\definecolor{methoddelete}{RGB}{164,55,55}
+\newcommand{\httpmethod}[2]{\begingroup\setlength{\fboxsep}{2pt}\colorbox{#1}{\textcolor{white}{\strut\small\texttt{#2}}}\endgroup}
 \lstset{
 	basicstyle=\ttfamily\small,
 	backgroundcolor=\color{codegray},
@@ -119,21 +125,23 @@
 	\vspace{1.5cm}
 	\hfill \authorname
 	
-	\chapter*{Anotace}
-	Výsledkem projektu je funkční webová aplikace určená k evidenci IT požadavků.
-	Aplikace odděluje oprávnění běžného uživatele, technika a administrátora helpdesku.
-	Uživatel může vytvořit požadavek, sledovat jeho stav, přidávat komentáře a přílohy
-	a po vyřešení jej ohodnotit. Technik spravuje přiřazené i ostatní požadavky,
-	mění stav, prioritu a technické přiřazení a může přidávat interní poznámky.
-	Administrátor má rozšířená oprávnění a může požadavky mazat přes REST API.
-	
-	Nový požadavek se automaticky přiřazuje nejméně vytíženému specialistovi dané
-	kategorie. Pokud odpovídající specialista není k dispozici, systém postupně
-	použije generalistu nebo administrátora. Aplikace eviduje historii změn,
-	podporuje SLA termíny, upozornění v aplikaci, znalostní bázi a REST API.
-	Data lze ukládat do SQLite nebo PostgreSQL. Nasazení lze zjednodušit pomocí Docker Compose.
-	
-	\textbf{Klíčová slova:} helpdesk, Django, PostgreSQL, REST API, Docker, SLA, IT požadavky
+	\chapter*{Abstract}
+	This project presents a web application for managing IT support requests.
+	It distinguishes the permissions of regular users, technicians and helpdesk
+	administrators. Users can create requests, track their status, add comments
+	and attachments, and rate the resolution after a request has been resolved.
+	Technicians manage requests, update their status, priority and assignment,
+	and add internal notes. Administrators have extended permissions, including
+	the ability to delete requests through the REST API.
+
+	New requests are automatically assigned to the least-loaded specialist in
+	the relevant category. If no suitable specialist is available, the system
+	falls back to a generalist or an administrator. The application also
+	maintains a change history and provides SLA deadlines, in-app notifications,
+	a knowledge base and a REST API. Data can be stored in SQLite or PostgreSQL,
+	and Docker Compose can be used to simplify deployment.
+
+	\textbf{Keywords:} helpdesk, Django, PostgreSQL, REST API, Docker, SLA, IT support requests
 	
 	\tableofcontents
 	\listoftables
@@ -454,14 +462,27 @@
 	Všechny endpointy vyžadují přihlášeného uživatele. Uživatel vidí pouze své
 	požadavky, technik a administrátor mají přístup ke všem požadavkům.
 	API poskytuje následující operace:
-	
-	\begin{itemize}[leftmargin=*]
-		\item \texttt{GET /api/tickets/} -- seznam požadavků,
-		\item \texttt{POST /api/tickets/} -- vytvoření požadavku,
-		\item \texttt{GET /api/tickets/\textless id\textgreater/} -- detail,
-		\item \texttt{PUT/PATCH /api/tickets/\textless id\textgreater/} -- změna technikem nebo administrátorem,
-		\item \texttt{DELETE /api/tickets/\textless id\textgreater/} -- smazání administrátorem.
-	\end{itemize}
+
+	\begin{table}[H]
+		\centering
+		\renewcommand{\arraystretch}{1.35}
+		\begin{tabularx}{\textwidth}{
+				>{\centering\arraybackslash}p{2.1cm}
+				>{\raggedright\arraybackslash}p{4.5cm}
+				>{\raggedright\arraybackslash}p{4.8cm}
+				>{\raggedright\arraybackslash}X}
+			\toprule
+			\textbf{Metoda} & \textbf{Endpoint} & \textbf{Operace} & \textbf{Oprávnění} \\
+			\midrule
+			\httpmethod{methodget}{GET} & \texttt{/api/tickets/} & Seznam požadavků & Uživatel vidí své; technik a administrátor všechny \\
+			\httpmethod{methodpost}{POST} & \texttt{/api/tickets/} & Vytvoření požadavku & Přihlášený uživatel \\
+			\httpmethod{methodget}{GET} & \texttt{/api/tickets/\textless id\textgreater/} & Detail požadavku & Uživatel vidí svůj; technik a administrátor všechny \\
+			\httpmethod{methodput}{PUT}\ \httpmethod{methodpatch}{PATCH} & \texttt{/api/tickets/\textless id\textgreater/} & Úprava požadavku & Technik nebo administrátor \\
+			\httpmethod{methoddelete}{DELETE} & \texttt{/api/tickets/\textless id\textgreater/} & Smazání požadavku & Administrátor \\
+			\bottomrule
+		\end{tabularx}
+		\caption{Přehled endpointů REST API}
+	\end{table}
 	
 	Při vytvoření se zadává název a popis, volitelně kategorie a řešitel.
 	Běžnému uživateli systém nastaví stav na \texttt{new}, prioritu na
