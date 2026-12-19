@@ -20,6 +20,8 @@
 \usepackage{titlesec}
 \usepackage{csquotes}
 \usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
 
 \onehalfspacing
 \setlength{\parindent}{0pt}
@@ -36,13 +38,52 @@
 	pdfauthor={Dominik Svoboda}
 }
 
-\definecolor{codegray}{RGB}{245,245,245}
+\definecolor{codegray}{RGB}{248,249,251}
+\definecolor{codeborder}{RGB}{205,212,221}
+\definecolor{codeblue}{RGB}{42,82,152}
+\definecolor{codegreen}{RGB}{38,115,78}
+\definecolor{codecomment}{RGB}{105,115,125}
 \definecolor{methodget}{RGB}{36,112,82}
 \definecolor{methodpost}{RGB}{42,91,150}
 \definecolor{methodput}{RGB}{150,99,23}
 \definecolor{methodpatch}{RGB}{132,82,151}
 \definecolor{methoddelete}{RGB}{164,55,55}
 \newcommand{\httpmethod}[2]{\begingroup\setlength{\fboxsep}{2pt}\colorbox{#1}{\textcolor{white}{\strut\small\texttt{#2}}}\endgroup}
+\tikzset{
+	diagram node/.style={
+		draw=blue!55!black,
+		fill=blue!8,
+		rounded corners=3pt,
+		line width=0.7pt,
+		text width=20mm,
+		minimum height=9mm,
+		align=center,
+		font=\small
+	},
+	diagram entity/.style={
+		diagram node,
+		draw=teal!55!black,
+		fill=teal!8,
+		text width=17mm
+	},
+	diagram arrow/.style={
+		-{Stealth[length=2mm]},
+		draw=blue!60!black,
+		line width=0.7pt
+	},
+	diagram relation/.style={
+		font=\scriptsize,
+		fill=white,
+		inner sep=1pt
+	},
+	diagram section label/.style={
+		font=\scriptsize\bfseries,
+		text=blue!60!black,
+		fill=blue!8,
+		rounded corners=2pt,
+		inner sep=2pt
+	}
+}
 \lstset{
 	basicstyle=\ttfamily\small,
 	backgroundcolor=\color{codegray},
@@ -51,11 +92,18 @@
 	columns=fullflexible,
 	keepspaces=true,
 	frame=single,
+	rulecolor=\color{codeborder},
+	framerule=0.5pt,
+	framesep=5pt,
 	numbers=left,
-	numberstyle=\tiny,
-	keywordstyle=\color{blue},
-	commentstyle=\color{gray},
-	stringstyle=\color{teal!70!black},
+	numberstyle=\tiny\color{codecomment},
+	numbersep=8pt,
+	tabsize=4,
+	aboveskip=10pt,
+	belowskip=10pt,
+	keywordstyle=\color{codeblue}\bfseries,
+	commentstyle=\color{codecomment}\itshape,
+	stringstyle=\color{codegreen},
 	showstringspaces=false,
 	captionpos=b,
 	inputencoding=utf8,
@@ -192,10 +240,29 @@
 	
 	\begin{figure}[H]
 		\centering
-		\fbox{\begin{tabular}{c}
-				Uživatel $\rightarrow$ směrovač URL $\rightarrow$ pohled $\rightarrow$ model $\rightarrow$ databáze \\
-				Databáze $\rightarrow$ model $\rightarrow$ šablona $\rightarrow$ uživateli
-		\end{tabular}}
+		\begin{tikzpicture}
+			\node[diagram node] (requestUser) at (0,0) {Uživatel};
+			\node[diagram node] (urlRouter) at (2.8,0) {Směrovač URL};
+			\node[diagram node] (requestView) at (5.6,0) {Pohled};
+			\node[diagram node] (requestModel) at (8.4,0) {Model};
+			\node[diagram node] (requestDb) at (11.2,0) {Databáze};
+
+			\draw[diagram arrow] (requestUser) -- (urlRouter);
+			\draw[diagram arrow] (urlRouter) -- (requestView);
+			\draw[diagram arrow] (requestView) -- (requestModel);
+			\draw[diagram arrow] (requestModel) -- (requestDb);
+			\node[diagram section label] at (0,1.15) {Požadavek};
+
+			\node[diagram node] (responseUser) at (0,-1.5) {Uživatel};
+			\node[diagram node] (responseTemplate) at (2.8,-1.5) {Šablona};
+			\node[diagram node] (responseModel) at (5.6,-1.5) {Model};
+			\node[diagram node] (responseDb) at (8.4,-1.5) {Databáze};
+
+			\draw[diagram arrow] (responseDb) -- (responseModel);
+			\draw[diagram arrow] (responseModel) -- (responseTemplate);
+			\draw[diagram arrow] (responseTemplate) -- (responseUser);
+			\node[diagram section label] at (0,-2.75) {Odpověď};
+		\end{tikzpicture}
 		\caption{Zjednodušený tok požadavku v Django}
 	\end{figure}
 	
@@ -344,14 +411,37 @@
 	
 	\begin{figure}[H]
 		\centering
-		\fbox{\begin{minipage}{0.88\textwidth}
-				\centering
-				\textbf{User 1 -- 0..N Ticket} \\
-				User 1 -- 0..N Category přes M:N specializace \\
-				Category 1 -- 0..N Ticket \\
-				Ticket 1 -- 0..N Comment / History / Attachment / Notification \\
-				Ticket 1 -- 0..1 TicketSolution / TicketFeedback
-		\end{minipage}}
+		\begin{tikzpicture}
+			\node[diagram node, text width=25mm] (erUser) at (-4.1,1.8)
+				{Uživatel\\{\scriptsize 0..N požadavků}};
+			\node[diagram node, text width=25mm] (erCategory) at (4.1,1.8)
+				{Kategorie\\{\scriptsize 0..N požadavků}};
+			\node[diagram node, text width=25mm, minimum height=11mm] (erTicket)
+				at (0,0) {\textbf{Požadavek}\\{\scriptsize 1 autor; 0..1 kategorie}};
+
+			\draw[diagram arrow]
+				(erUser.north) -- (-4.1,2.8) -- (4.1,2.8) -- (erCategory.north);
+			\node[diagram relation] at (0,2.8) {M:N specializace};
+			\draw[diagram arrow] (erUser.south east) -- (erTicket.north west);
+			\draw[diagram arrow] (erCategory.south west) -- (erTicket.north east);
+
+			\draw[draw=blue!60!black, line width=0.7pt] (erTicket.south) -- (0,-0.9);
+			\draw[draw=blue!60!black, line width=0.7pt] (-6,-0.9) -- (6,-0.9);
+
+			\node[diagram entity] (erComment) at (-6,-1.8) {Komentář\\\scriptsize 0..N};
+			\node[diagram entity] (erHistory) at (-3.6,-1.8) {Historie\\\scriptsize 0..N};
+			\node[diagram entity] (erAttachment) at (-1.2,-1.8) {Příloha\\\scriptsize 0..N};
+			\node[diagram entity] (erNotification) at (1.2,-1.8) {Upozornění\\\scriptsize 0..N};
+			\node[diagram entity] (erSolution) at (3.6,-1.8) {Řešení\\\scriptsize 0..1};
+			\node[diagram entity] (erFeedback) at (6,-1.8) {Hodnocení\\\scriptsize 0..1};
+
+			\draw[diagram arrow] (-6,-0.9) -- (erComment.north);
+			\draw[diagram arrow] (-3.6,-0.9) -- (erHistory.north);
+			\draw[diagram arrow] (-1.2,-0.9) -- (erAttachment.north);
+			\draw[diagram arrow] (1.2,-0.9) -- (erNotification.north);
+			\draw[diagram arrow] (3.6,-0.9) -- (erSolution.north);
+			\draw[diagram arrow] (6,-0.9) -- (erFeedback.north);
+		\end{tikzpicture}
 		\caption{Zjednodušený ER vztahový diagram}
 	\end{figure}
 	
@@ -425,16 +515,19 @@
 	a do názvu se použije náhodné UUID.
 	Původní název se uchová v databázi.
 	
-	\begin{lstlisting}[language=Python,caption={Validace přílohy}]
+	\begin{lstlisting}[language=Python,caption={Validace přílohy},gobble=2]
+		from pathlib import Path
+		from django.core.exceptions import ValidationError
+
 		def validate_attachment_file(uploaded_file):
-		allowed_extensions = {'.pdf', '.jpg', '.jpeg', '.png', '.txt'}
-		if uploaded_file.size > 5 * 1024 * 1024:
-		raise ValidationError('Soubor může mít maximálně 5 MB.')
-		if Path(uploaded_file.name).suffix.lower() not in allowed_extensions:
-		raise ValidationError('Povolené jsou soubory PDF, JPG, PNG a TXT.')
+			allowed_extensions = {'.pdf', '.jpg', '.jpeg', '.png', '.txt'}
+			if uploaded_file.size > 5 * 1024 * 1024:
+				raise ValidationError('Soubor může mít maximálně 5 MB.')
+			if Path(uploaded_file.name).suffix.lower() not in allowed_extensions:
+				raise ValidationError('Povolené jsou soubory PDF, JPG, JPEG, PNG a TXT.')
 	\end{lstlisting}
 	
-	Stažení souboru nejde přes veřejnou URL. Pohled nejart ověřuje,
+	Stažení souboru nejde přes veřejnou URL. Pohled nejprve ověřuje,
 	zda má uživatel přístup k navázanému požadavku.
 	
 	\section{Dashboard a vyhledávání}
@@ -503,14 +596,15 @@
 	poté Django development server na portu 8000. Databázová služba používá
 	PostgreSQL 17 Alpine. Pojmenované svazky uchovávají data i přílohy.
 	
-	\begin{lstlisting}[language=bash,caption={Spuštění aplikace v Docker Compose}]
-		docker compose up --build
-		docker compose exec web python manage.py migrate
+	\begin{lstlisting}[language=bash,caption={Spuštění aplikace v Docker Compose},gobble=2]
+		docker compose up --build -d
 		docker compose exec web python manage.py createsuperuser
 	\end{lstlisting}
 	
 	Služba \texttt{db} obsahuje kontrolu připravenosti. Webová služba se spustí
-	teprve po odpovědi databáze. Před produkčním nasazením je nutné změnit
+	teprve po odpovědi databáze a při startu automaticky provede migrace.
+	Kontejnery běží na pozadí; jejich výstup zobrazí \texttt{docker compose logs -f web}.
+	Před produkčním nasazením je nutné změnit
 	tajný klíč, vypnout debugování a nastavit povolené domény.
 	
 	\chapter{Výsledky a uživatelský manuál}
@@ -551,7 +645,7 @@
 	
 	\textbf{Lokální spuštění}
 	Požadované je Python 3.12 nebo novější.
-	\begin{lstlisting}[language=bash]
+	\begin{lstlisting}[language=bash,caption={Lokální instalace a spuštění},gobble=2]
 		python -m venv .venv
 		source .venv/bin/activate
 		pip install -r requirements.txt
@@ -561,23 +655,34 @@
 	\end{lstlisting}
 	
 	Aplikace bude dostupná na adrese \url{http://127.0.0.1:8000/}.
+	V PowerShellu aktivujte prostředí příkazem:
+	\begin{lstlisting}[language=bash,caption={Aktivace prostředí v PowerShellu},gobble=2]
+		.\.venv\Scripts\Activate.ps1
+	\end{lstlisting}
 	
 	\textbf{Spuštění pomocí Dockeru}
-	\begin{lstlisting}[language=bash]
-		docker compose up --build
+	\begin{lstlisting}[language=bash,caption={Spuštění přes Docker Compose},gobble=2]
+		docker compose up --build -d
 		docker compose exec web python manage.py createsuperuser
 	\end{lstlisting}
 	
 	Po spuštění je aplikace dostupná na \url{http://localhost:8000/}.
 	PostgreSQL data a soubory příloh zůstávají zachované i po zastavení kontejnerů.
 	
-	Pro prezentaci lze vytvořit demonstrační uživatele a požadavky.
-	\begin{lstlisting}[language=bash]
+	Pro prezentaci lze vytvořit demonstrační uživatele a požadavky. V lokálním
+	prostředí spusťte:
+	\begin{lstlisting}[language=bash,caption={Vytvoření demo dat lokálně},gobble=2]
 		python manage.py seed_demo
 	\end{lstlisting}
+	V Docker Compose použijte:
+	\begin{lstlisting}[language=bash,caption={Vytvoření demo dat v Dockeru},gobble=2]
+		docker compose exec web python manage.py seed_demo
+	\end{lstlisting}
 	
-	Tento příkaz je idempotentní. Následuje tabulka demonstračních rolí,
-	která by měla být doplněna o aktuální údaje vytvořeného projektu.
+	Příkaz je idempotentní a vytvoří tři demo uživatele a dva techniky.
+	Nově vytvořené demo účty používají heslo \texttt{demo1234}.
+	Administrátorský účet vytvořte
+	příkazem \texttt{createsuperuser}; ten mu nastaví také roli administrátora.
 	
 	\begin{table}[H]
 		\centering
@@ -586,25 +691,23 @@
 			Uživatelské jméno & Role & Účel \\
 			\midrule
 			jana.novakova & Uživatel & Tvorba a sledování vlastních požadavků \\
+			petr.dvorak & Uživatel & Tvorba a sledování vlastních požadavků \\
+			lucie.svoboda & Uživatel & Tvorba a sledování vlastních požadavků \\
 			technik.sitar & Technik & Síť, software a bezpečnost \\
-			technik.hardware & Technik & Hardware a periferie \\
-			admin & Administrátor & Správa a mazání požadavků \\
+			technik.hardware & Technik & Hardware a tiskárny \\
 			\bottomrule
 		\end{tabularx}
 		\caption{Ukázkové účty projektu}
 	\end{table}
 	
-	\section{Ukázky práce uživatele}
-	Pro závěrečnou práci doplňte vlastní screenshoty podle skutečného vzhledu aplikace.
-	Doporučené jsou:
+	\section{Uživatelské scénáře}
+	Základní funkce aplikace lze ověřit následujícími scénáři:
 	\begin{enumerate}[leftmargin=*]
-		\item přihlašovací stránka,
-		\item dashboard,
-		\item vytvoření nového požadavku,
-		\item detail požadavku s komentáři,
-		\item seznam filtrů,
-		\item REST API odpověď,
-		\item administrace Django.
+		\item Uživatel se zaregistruje, vytvoří požadavek a sleduje jeho stav.
+		\item Uživatel přidá veřejný komentář a přílohu.
+		\item Technik změní stav, prioritu nebo přiřazení a může přidat interní poznámku.
+		\item Po vyřešení uživatel odešle hodnocení.
+		\item Administrátor spravuje účty a může požadavek smazat.
 	\end{enumerate}
 	
 	\section{Testování}
@@ -612,7 +715,7 @@
 	životní cyklus požadavku, SLA, přílohy, oprávnění API, e-mailová upozornění
 	a znalostní bázi. Testy se spouští příkazem:
 	
-	\begin{lstlisting}[language=bash]
+	\begin{lstlisting}[language=bash,caption={Spuštění automatizovaných testů},gobble=2]
 		python manage.py test
 	\end{lstlisting}
 	
@@ -656,18 +759,35 @@
 	\chapter*{Seznam použité literatury a informačních zdrojů}
 	\addcontentsline{toc}{chapter}{Seznam použité literatury a informačních zdrojů}
 	\begin{enumerate}[leftmargin=*]
-		\item Dokumentace Django. \emph{Django documentation}. Dostupné z: \url{https://docs.djangoproject.com/}
-		\item Django REST Framework. \emph{REST Framework documentation}. Dostupné z: \url{https://www.django-rest-framework.org/}
-		\item PostgreSQL Global Development Group. \emph{PostgreSQL Documentation}. Dostupné z: \url{https://www.postgresql.org/docs/}
-		\item Docker Inc. \emph{Docker Compose Documentation}. Dostupné z: \url{https://docs.docker.com/compose/}
-		\item Python Software Foundation. \emph{Python Documentation}. Dostupné z: \url{https://docs.python.org/}
-		\item Django REST Framework. \emph{Permissions}. Dostupné z: \url{https://www.django-rest-framework.org/api-guide/permissions/}
-		\item Projektová dokumentace repozitáře \projekt{}, soubory \texttt{README.md}, \texttt{docs/database-design.md} a zdrojový kód.
+		\item Django Software Foundation. \emph{Django documentation 6.1}.
+		Dostupné z: \href{https://docs.djangoproject.com/en/6.1/}{docs.djangoproject.com/en/6.1/}
+		[cit. 19. 12. 2026].
+		\item Encode OSS Ltd. \emph{Django REST Framework documentation}.
+		Dostupné z: \href{https://www.django-rest-framework.org/}{django-rest-framework.org}
+		[cit. 19. 12. 2026].
+		\item PostgreSQL Global Development Group. \emph{PostgreSQL 17 Documentation}.
+		Dostupné z: \href{https://www.postgresql.org/docs/17/}{postgresql.org/docs/17/}
+		[cit. 19. 12. 2026].
+		\item Docker Inc. \emph{Docker Compose documentation}.
+		Dostupné z: \href{https://docs.docker.com/compose/}{docs.docker.com/compose/}
+		[cit. 19. 12. 2026].
+		\item Python Software Foundation. \emph{Python 3.14 documentation}.
+		Dostupné z: \href{https://docs.python.org/3.14/}{docs.python.org/3.14/}
+		[cit. 19. 12. 2026].
+		\item Encode OSS Ltd. \emph{Permissions}.
+		Dostupné z: \href{https://www.django-rest-framework.org/api-guide/permissions/}{django-rest-framework.org/api-guide/permissions/}
+		[cit. 19. 12. 2026].
+		\item Projekt \projekt{}. \emph{Zdrojový repozitář}.
+		Dostupné z: \href{https://github.com/dsit2324/maturitni_projekt}{github.com/dsit2324/maturitni\_projekt}
+		[cit. 19. 12. 2026]. Související dokumentace:
+		\href{https://github.com/dsit2324/maturitni_projekt/blob/main/README.md}{README},
+		\href{https://github.com/dsit2324/maturitni_projekt/blob/main/docs/database-design.md}{databázový model}
+		a \href{https://github.com/dsit2324/maturitni_projekt/blob/main/docs/database.dbml}{databázový diagram}.
 	\end{enumerate}
 	
 	\appendix
 	\chapter{Ukázka databázového modelu}
-	\begin{lstlisting}[language=bash]
+	\begin{lstlisting}[caption={Názvy aplikačních databázových tabulek},gobble=1]
 		helpdesk_user
 		helpdesk_category
 		helpdesk_ticket
